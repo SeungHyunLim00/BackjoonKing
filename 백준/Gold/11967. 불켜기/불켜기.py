@@ -1,61 +1,45 @@
 # 불켜기
-# 19:07 ~ 19:23 구상 16분
-# 일단 bfs로 하는데... 자신이없네
-# 1. 공복 : 100x100x100 (상태 bit-> list로 저장 후 모든 node 방문한다 쳐)
-# 2. 시복 -> bfs면
-# ㄴㄴ 다시 재구상함 possible을 공유해도 괜찮겠구나. 어차피 어느 방향을 가건 중요한건 dist가 아니다.
-# 한개의 상태 공유? union-find? 2D matrix도 그래프다. 연결만 되어있으면
-# 원복을 안하는 dfs?
-# 방 최대 개수(구하는 것)은 1개. 자명해임
 
-# 19:29 구현 시작
-# 19:41 정답은 나왔는데... 쎄 하다 검증? ㄱㄱ
-# 100 20000 테케 -> 시간 절대 x
-# 19:55 light matrix와 vset을 분리. 손봄
-# 19:57 1차 틀림 92/100
-# 방문 가능한 set에
-# 20:09 2차 제출 : 와 1개 틀림 wtf 길어서 복붙도 못함
+from collections import deque
 
-#from collections import deque
-from collections import defaultdict
-import sys
-sys.setrecursionlimit(10000)
-# 기초공사
-N, M = map(int, input().split()) # NxN이다 정신차려
-inrange = lambda r, c : bool(0<=r<N and 0<=c<N)
-drdc = [(1,0), (-1,0), (0,1), (0,-1), (0,0)] # 본인도 더해준다
+N, M = map(int, input().split())
 
-adj = defaultdict(list) # 헿
-for _ in range(M): # 20000개, 안터진다.
-    sr, sc, er, ec = map(lambda t: int(t) - 1 , input().split()) # 변환 안한다. 가상의 matrix로 함.
-    adj[(sr,sc)].append((er, ec))
+switch = [[[]for _ in range(N)]for _ in range(N)]
+for _ in range(M):
+    x, y, a, b = map(int,input().split())
+    switch[x-1][y-1].append((a-1, b-1))
 
-light = [[False]*N for _ in range(N)]
+q = deque()
+q.append((0,0))
+bright = [[0]*N for _ in range(N)]
+visited = [[0]*N for _ in range(N)]
+bright[0][0] = 1
+visited[0][0] = 1
 
-poss = set()
-visited = set([(0,0)])
-light[0][0] = True
+drdc = [(1,0), (-1,0), (0,1), (0,-1)]
 
-def solve(cr, cc):
+
+
+while q:
+    r, c = q.popleft()
+
+    for nr, nc in switch[r][c]:
+        bright[nr][nc] = 1
+        if visited[nr][nc]: continue
+
+        for dr, dc in drdc:
+            nnr, nnc = nr + dr, nc + dc
+            if (0<=nnr<N and 0<=nnc<N) and visited[nnr][nnc]:
+                q.append((nr,nc))
+                visited[nr][nc] = 1
+                break
 
     for dr, dc in drdc:
-        nr, nc = cr + dr, cc + dc
-        if not inrange(nr,nc): continue # 할필요 없긴 한데 set 터질까바
-        poss.add((nr, nc)) # 방문 가능한
-        if light[nr][nc] == True and (nr, nc) not in visited:
-            visited.add((nr,nc))
-            solve(nr,nc)
+        nr, nc = r + dr, c + dc
+        if not (0<=nr<N and 0<=nc<N): continue
+        if visited[nr][nc]: continue
+        if not bright[nr][nc]: continue
+        q.append((nr,nc))
+        visited[nr][nc] = 1
 
-    for nr, nc in adj[(cr, cc)]:
-        light[nr][nc] = True
-        if (nr,nc) in visited:
-            continue
-
-        if (nr,nc) in poss:
-            visited.add((nr,nc))
-            solve(nr, nc)
-
-
-
-solve(0,0)
-print(sum(sum(row) for row in light))
+print(sum(sum(row) for row in bright))
